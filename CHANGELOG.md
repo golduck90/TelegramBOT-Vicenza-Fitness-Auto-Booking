@@ -7,6 +7,9 @@
 - **Fix difensivo cancellazione da bookings list**: Aggiunto check `lesson_dt < now` nel percorso di cancellazione da "Le mie prenotazioni" per mostrare un messaggio corretto ("Corso già passato") invece del fuorviante "meno di 60 minuti".
 - **Fix difensivo cancellazione da reminder**: Aggiunto check `lesson_dt < now` nel callback `cb_reminder_no` per gestire correttamente reminder di lezioni passate.
 
+### Changed
+- **Retry su verifica prenotazione pre-reminder**: `_verify_booking()` ora esegue fino a5 tentativi con1 minuto di attesa tra uno e l'altro prima di inviare un reminder. Se l'API WellTeam ha un blip temporaneo, il bot riprova invece di assumere che la prenotazione esista ancora. Se tutti i retry falliscono, assume ancora prenotato (falso positivo preferito al mancato invio).
+
 ## [2.0.2] - 2026-09-11
 
 ### Fixed

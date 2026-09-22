@@ -158,36 +158,46 @@ class ReminderChecker:
                 await self._send_good_workout(telegram_id, reminder)
                 db.mark_reminder_60m_sent(reminder_id)
 
-    async def _verify_booking(self, telegram_id: int, lesson_id: int):
+    async def _verify_booking(self, telegram_id: int, lesson_id: int, max_retries: int = 5):
         """
         Chiamata API live per verificare che una specifica prenotazione
         sia ancora attiva. Restituisce (esiste, user).
-        Se l'API fallisce, assume ancora prenotato (meglio un falso positivo).
+        Retry con 1 minuto di attesa tra i tentativi.
+        Se tutti i retry falliscono, assume ancora prenotato (meglio un falso positivo).
         """
         user = db.get_user(telegram_id)
         if not user or not user.get("auth_token"):
             return False, None
 
-        try:
-            success, books = wellteam.get_my_books(
-                auth_token=user["auth_token"],
-                app_token=config.WELLTEAM_APP_TOKEN,
-                iyes_url=user.get("iyes_url", "") or config.WELLTEAM_IYES_URL,
-                company_id=user.get("company_id", 2),
-            )
-        except Exception as e:
-            logger.error(f"Errore API verify per user {telegram_id}: {e}")
-            return True, user
+        for attempt in range(max_retries):
+            try:
+                success, books = wellteam.get_my_books(
+                    auth_token=user["auth_token"],
+                    app_token=config.WELLTEAM_APP_TOKEN,
+                    iyes_url=user.get("iyes_url", "") or config.WELLTEAM_IYES_URL,
+                    company_id=user.get("company_id", 2),
+                )
+            except Exception as e:
+                logger.error(f"Verify API attempt {attempt + 1}/{max_retries} per user {telegram_id}: {e}")
+                if attempt < max_retries - 1:
+                    await asyncio.sleep(60)
+                continue
 
-        if not success or not books:
-            logger.warning(f"Verify booking: get_my_books fallito per user {telegram_id}")
-            return True, user
+            if not success or not books:
+                logger.warning(f"Verify booking: get_my_books fallito attempt {attempt + 1}/{max_retries} per user {telegram_id}")
+                if attempt < max_retries - 1:
+                    await asyncio.sleep(60)
+                continue
 
-        for book in books:
-            if book.get("IDLesson") == lesson_id:
-                return True, user
+            # API OK → controlla se il booking esiste
+            for book in books:
+                if book.get("IDLesson") == lesson_id:
+                    return True, user
+            return False, user
 
-        return False, user
+        # Tutti i retry falliti → meglio un falso positivo che non inviare
+        logger.warning(f"Verify booking: {max_retries} retry falliti per user {telegram_id}, lesson {lesson_id}")
+        return True, user
 
     # ── Metodi di invio messaggi (async diretti) ──
 
