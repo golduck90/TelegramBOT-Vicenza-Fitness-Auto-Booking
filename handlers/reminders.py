@@ -359,7 +359,14 @@ async def cb_reminder_no(update: Update, context: ContextTypes.DEFAULT_TYPE):
     start_time = reminder["start_time"]
     try:
         lesson_dt = datetime.strptime(f"{lesson_date} {start_time}", "%Y-%m-%d %H:%M")
-        minutes_until = (lesson_dt - datetime.now()).total_seconds() / 60.0
+        now = datetime.now()
+        if lesson_dt < now:
+            await query.edit_message_text(
+                "❌ *Corso già passato.*\n\nQuesta prenotazione non è più cancellabile.",
+                parse_mode=ParseMode.MARKDOWN,
+            )
+            return
+        minutes_until = (lesson_dt - now).total_seconds() / 60.0
         if minutes_until < THRESHOLD_60M:
             await query.edit_message_text(
                 f"❌ *Impossibile cancellare.*\n\n"

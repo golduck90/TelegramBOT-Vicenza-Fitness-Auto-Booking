@@ -888,7 +888,17 @@ async def cb_cancel_prenotazione(update: Update, context: ContextTypes.DEFAULT_T
     if start_iso and len(start_iso) >= 16:
         try:
             lesson_dt = datetime.strptime(start_iso[:16], "%Y-%m-%dT%H:%M")
-            minutes_until = (lesson_dt - datetime.now()).total_seconds() / 60.0
+            now = datetime.now()
+            if lesson_dt < now:
+                await query.edit_message_text(
+                    "❌ *Corso già passato.*\n\nQuesta prenotazione non è più cancellabile.",
+                    parse_mode="Markdown",
+                    reply_markup=InlineKeyboardMarkup([
+                        [InlineKeyboardButton("🔙 Menu", callback_data="menu_home")],
+                    ])
+                )
+                return
+            minutes_until = (lesson_dt - now).total_seconds() / 60.0
             if minutes_until < 60:
                 await query.edit_message_text(
                     f"⏰ *Impossibile cancellare.*\n\n"

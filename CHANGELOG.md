@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.3] - 2026-09-21
+
+### Fixed
+- **Bug cancellazione prenotazione — "meno di 60 minuti" erroneo**: Risolto un bug per cui la cancellazione di una prenotazione tramite reminder (tasto "No, cancella") mostrava erroneamente il messaggio "Mancano meno di 60 minuti" anche quando il corso era a distanza di ore. La causa era la query `get_reminder_by_lesson_id()` che non filtrava per data, restituendo un reminder di una lezione passata (es. `lesson_date = 2026-09-14` invece di `2026-09-21`). Il calcolo `lesson_dt - datetime.now()` produceva un valore negativo enorme, interpretato come "< 60 minuti".
+- **Fix difensivo cancellazione da bookings list**: Aggiunto check `lesson_dt < now` nel percorso di cancellazione da "Le mie prenotazioni" per mostrare un messaggio corretto ("Corso già passato") invece del fuorviante "meno di 60 minuti".
+- **Fix difensivo cancellazione da reminder**: Aggiunto check `lesson_dt < now` nel callback `cb_reminder_no` per gestire correttamente reminder di lezioni passate.
+
 ## [2.0.2] - 2026-09-11
 
 ### Fixed

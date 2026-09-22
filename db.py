@@ -706,10 +706,11 @@ def set_reminder_response(reminder_id: int, response: str):
 
 
 def get_reminder_by_lesson_id(lesson_id: int, telegram_id: int) -> Optional[Dict]:
-    """Recupera un reminder per lesson_id e telegram_id (per callback)."""
+    """Recupera un reminder per lesson_id e telegram_id (per callback).
+    Restituisce il reminder più vicino nel futuro (evita reminder di date passate)."""
     conn = _get_conn()
     row = conn.execute(
-        "SELECT * FROM booking_reminders WHERE lesson_id = ? AND telegram_id = ?",
+        "SELECT * FROM booking_reminders WHERE lesson_id = ? AND telegram_id = ? AND lesson_date >= date('now') ORDER BY lesson_date ASC LIMIT 1",
         (lesson_id, telegram_id)
     ).fetchone()
     return dict(row) if row else None
