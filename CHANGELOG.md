@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.0.4] - 2026-12-12
+
+### Fixed
+- **Container sempre "unhealthy"**: l'healthcheck usa `pgrep`, che nell'immagine `python:3.12-slim` non c'è. Il comando falliva sempre e Docker segnava il container come unhealthy anche con il bot funzionante. Aggiunto il pacchetto `procps` all'immagine.
+
 ## [2.0.3] - 2026-09-21
 
 ### Fixed

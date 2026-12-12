@@ -6,6 +6,7 @@ WORKDIR /app
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
     sqlite3 \
     qrencode \
+    procps \
     tzdata \
     && rm -rf /var/lib/apt/lists/* \
     && apt-get clean
